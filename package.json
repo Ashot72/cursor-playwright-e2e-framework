@@ -1,5 +1,5 @@
 {
-  "name": "test-case",
+  "name": "E2E-framework",
   "private": true,
   "version": "1.0.0",
   "description": "Playwright E2E for SharePoint / authenticated pages + Cursor Playwright MCP. Single spec: npm test -- tests/forum-hardware-requests-add-topic.spec.ts",
