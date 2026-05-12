@@ -26,6 +26,10 @@
 
 🌍 Overall, the system is designed to support complex enterprise testing scenarios where authentication, slow UI behavior, and dynamic pages are common. It provides a structured way to manage sessions, run tests reliably in different environments, and debug issues using visual tools rather than only logs.
 
+![Playwright MCP in Cursor](playwright-mcp.png)
+
+Use MCP when you need ground-truth about what’s on the page without manually copying HTML or guessing selectors; skip it when you already know exact locators and only want code edits.
+
 #### 👉 Links & Resources
 - [Playwright](https://playwright.dev/)
 - [Gursor IDE](https://cursor.com/)
@@ -69,108 +73,6 @@ npm run test:trace
 
 Install Microsoft’s [Python Debugger](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy) extension 
 
-Open the Run view (View → Run or Ctrl+Shift+D) to access the debug configuration
-(Debug global-setup (test:setup))
+Open the Run view (View → Run or Ctrl+Shift+D) to access the debug configuration (Debug global-setup (test:setup)).
 
 📺**Video** [Watch on YouTube](https://youtu.be/3u6EzEhSsTU)
-
----
-
-> **For Cursor and AI agents.** After cloning this repository, **follow everything below** (`Playwright scaffold` through **Env reference**, Prerequisites onward). **The Markdown above may be deleted** once it is no longer needed.
-
----
-
-# Playwright scaffold + Cursor Playwright MCP
-
-Run **automated SharePoint SPFx/E2E** tests from **`D:\AI\test-case`**. Optionally use **Cursor Agent** + [Playwright MCP](https://playwright.dev/docs/getting-started-mcp) to explore the authenticated page (**accessibility snapshots**, not codegen) and **generate assertions**—paste results into **`tests/**/*.spec.ts`**.
-
-## Prerequisites
-
-- **Node.js 18+**
-- **Git** optional
-- Cursor: open this folder (**`D:\AI\test-case`**) as workspace root so **`.cursor/mcp.json`** is loaded.
-
-## One-time setup
-
-```powershell
-Set-Location D:\AI\test-case
-Copy-Item .env.example .env
-# Edit .env — set SHAREPOINT_PAGE_URL (or PUBLIC_PAGE_URL for no saved session), optional CI
-
-npm install
-npx playwright install msedge
-# Or: PLAYWRIGHT_BROWSER=chromium  and  npx playwright install chromium
-```
-
-## First login (stored session)
-
-Stored cookies/tokens → **`playwright/.auth/user.json`** (ignored by Git). **Skipped when `PUBLIC_PAGE_URL` is set** (public / no-`storageState` mode.)
-
-Steps:
-
-1. Fill **`SHAREPOINT_PAGE_URL`** in **`.env`** (full page URL).
-2. Run auth once (local runs are **headed** when `CI` is unset so you can sign in and use MFA):
-
-```powershell
-Set-Location D:\AI\test-case
-npm run test:setup
-```
-
-`test:setup` forces **`E2E_REFRESH_AUTH=1`** and runs **`tests/auth-storage-refresh.spec.ts`** once so **`global-setup.ts`** can open the browser, pause for sign-in if needed, and write **`playwright/.auth/user.json`** (no other feature tests).
-
-Then run the full suite (global setup **skips** if `user.json` already exists):
-
-```powershell
-npm test
-```
-
-To force a new session: run **`npm run test:setup`** again (or set **`E2E_REFRESH_AUTH=1`** and run **`npm test`**).
-
-## Daily test run
-
-```powershell
-npm test
-```
-
-Or UI mode:
-
-```powershell
-npm run test:ui
-```
-
-## Cursor Agent + Playwright MCP (no codegen)
-
-1. **Cursor Settings → MCP**: confirm **playwright** is green (from **`.cursor/mcp.json`**). Restart Cursor after changes.
-2. Start **Agent** and use a prompt like:
-
-> Use the Playwright MCP browser tools. Navigate to the URL in my `.env` (`SHAREPOINT_PAGE_URL`). After the page is ready, use the accessibility snapshot. **Do not use Playwright codegen.** Write a new Playwright Test (TypeScript) file under `tests/` that: [describe clicks and expected visible text / URL / enabled state].
-
-3. Save the generated spec and run **`npm test`**.
-
-MCP uses a **Playwright-controlled browser** (here **Edge** via `--browser=msedge`). Authenticate in that profile or reuse **storage state** as described in [Playwright MCP config](https://playwright.dev/docs/getting-started-mcp).
-
-## Security
-
-- Never commit **`.env`** or **`playwright/.auth/`**.
-- Use a **dedicated test account**; rotate if secrets leak.
-
-## Project layout
-
-| Path | Role |
-|------|------|
-| `playwright.config.ts` | **`globalSetup`** (unless `PUBLIC_PAGE_URL`), **e2e** project with optional `storageState` |
-| `global-setup.ts` | Saves **`playwright/.auth/user.json`** before tests |
-| `tests/auth-storage-refresh.spec.ts` | **`npm run test:setup` only** — triggers auth refresh; no product UI |
-| `tests/forums-search.spec.ts` | SocialSquared canvas search (`Search Forums`) |
-| `tests/forum-topic-navigation.spec.ts` | Second forum tile → **Add new Topic** → Subject field |
-| `tests/navigation-menu.spec.ts` | Hamburger hub / site navigation |
-| `.cursor/mcp.json` | Registers **`@playwright/mcp`** for Cursor |
-
-## Env reference
-
-| Variable | Purpose |
-|----------|---------|
-| `PLAYWRIGHT_BROWSER` | `msedge` (default), `chromium`, `firefox`, `webkit` |
-| `SHAREPOINT_PAGE_URL` | Full page URL when not using `PUBLIC_PAGE_URL` (global-setup + tests) |
-| `PUBLIC_PAGE_URL` | If non-empty, **wins** over `SHAREPOINT_PAGE_URL`: tests use it **without** `user.json` or global-setup |
-| `E2E_REFRESH_AUTH` | `1` = overwrite existing `user.json` on next setup |
